@@ -62,6 +62,16 @@ export interface Archimonster {
   soulImg?: string;
 }
 
+/**
+ * Archimonster vs. dungeon boss. The hunt includes the dungeon bosses, whose
+ * soul is an "Âme enragée …" (archimonsters give an "Âme capturée : …").
+ */
+export type ArchiKind = "archi" | "boss";
+
+export function archiKind(archi: Archimonster): ArchiKind {
+  return /^\s*âme enragée/i.test(archi.soulName ?? "") ? "boss" : "archi";
+}
+
 /** How to obtain a soul, cheapest first: buy it, or capture it with a stone. */
 export type OcrePath = "buy" | "capture";
 

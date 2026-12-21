@@ -4,6 +4,8 @@ import {
   SOUL_STONES,
   ocreRow,
   ocreSummary,
+  archiKind,
+  type ArchiKind,
   type OcreRow,
   type Archimonster,
 } from "../data/ocre";
@@ -25,13 +27,15 @@ import { MetamobImport } from "../components/MetamobImport";
  */
 
 type StatusFilter = "all" | "missing" | "captured";
+type KindFilter = "all" | ArchiKind;
 type SortKey = "cost" | "benefit" | "level" | "age" | "name";
 
 export function OcrePage() {
   const { prices, entries, setPrice, clearPrice } = usePrices();
-  const { isCaptured, toggle, applyCaptures, capturedCount } = useCaptured();
+  const { isCaptured, toggle, applyCaptures } = useCaptured();
 
   const [status, setStatus] = useState<StatusFilter>("missing");
+  const [kind, setKind] = useState<KindFilter>("all");
   const [sort, setSort] = useState<SortKey>("cost");
   const [query, setQuery] = useState("");
 
@@ -44,13 +48,27 @@ export function OcrePage() {
     [prices, isCaptured],
   );
 
-  const summary = useMemo(() => ocreSummary(rows), [rows]);
+  // KPI tiles follow the type filter (archimonstres / boss / tous).
+  const summary = useMemo(
+    () =>
+      ocreSummary(
+        kind === "all" ? rows : rows.filter((r) => archiKind(r.archi) === kind),
+      ),
+    [rows, kind],
+  );
+
+  const kindCounts = useMemo(() => {
+    let boss = 0;
+    for (const r of rows) if (archiKind(r.archi) === "boss") boss++;
+    return { all: rows.length, archi: rows.length - boss, boss };
+  }, [rows]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = rows.filter((r) => {
       if (status === "missing" && r.captured) return false;
       if (status === "captured" && !r.captured) return false;
+      if (kind !== "all" && archiKind(r.archi) !== kind) return false;
       if (q && !r.archi.name.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -71,7 +89,7 @@ export function OcrePage() {
       }
     });
     return list;
-  }, [rows, status, query, sort, entries]);
+  }, [rows, status, kind, query, sort, entries]);
 
   // Type a soul's HDV buy price directly on the page (writes to the shared store).
   function commitBuy(archi: Archimonster, raw: string) {
@@ -114,9 +132,16 @@ export function OcrePage() {
           {/* KPI tiles */}
           <section className="ocre-stats">
             <div className="tile">
-              <div className="tile-label">Progression</div>
+              <div className="tile-label">
+                Progression
+                {kind !== "all" && (
+                  <span className="ocre-kind-tag">
+                    {kind === "boss" ? "boss" : "archimonstres"}
+                  </span>
+                )}
+              </div>
               <div className="tile-value">
-                {capturedCount}{" "}
+                {summary.capturedCount}{" "}
                 <span className="tile-of">/ {summary.total}</span>
               </div>
               <div className="tile-foot">
@@ -231,6 +256,23 @@ export function OcrePage() {
               >
                 Capturés
               </button>
+            </div>
+            <div className="segmented">
+              {(
+                [
+                  ["all", "Tous types"],
+                  ["archi", "Archimonstres"],
+                  ["boss", "Boss de donjon"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  className={kind === k ? "on" : ""}
+                  onClick={() => setKind(k)}
+                >
+                  {label} <span className="ocre-seg-count">{kindCounts[k]}</span>
+                </button>
+              ))}
             </div>
             <select
               className="ocre-field"

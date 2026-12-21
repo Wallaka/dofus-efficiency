@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   stoneForLevel,
+  archiKind,
   ocreRow,
   ocreSummary,
   SOUL_STONES,
@@ -169,5 +170,13 @@ describe("metamobUpdates", () => {
     expect(res.matched).toBe(2);
     expect(res.owned).toBe(1);
     expect(res.unknown).toBe(1);
+  });
+});
+
+describe("archiKind", () => {
+  it("tells dungeon bosses (Âme enragée) from archimonsters (Âme capturée)", () => {
+    expect(archiKind(archi({ soulName: "Âme enragée du Bouftou Royal" }))).toBe("boss");
+    expect(archiKind(archi({ soulName: "Âme capturée : Craraboss le Féérique" }))).toBe("archi");
+    expect(archiKind(archi({ soulName: undefined }))).toBe("archi");
   });
 });
