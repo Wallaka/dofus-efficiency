@@ -32,7 +32,7 @@ type SortKey = "cost" | "benefit" | "level" | "age" | "name";
 
 export function OcrePage() {
   const { prices, entries, setPrice, clearPrice } = usePrices();
-  const { isCaptured, toggle, applyCaptures, capturedCount } = useCaptured();
+  const { isCaptured, toggle, applyCaptures } = useCaptured();
 
   const [status, setStatus] = useState<StatusFilter>("missing");
   const [kind, setKind] = useState<KindFilter>("all");
@@ -48,7 +48,14 @@ export function OcrePage() {
     [prices, isCaptured],
   );
 
-  const summary = useMemo(() => ocreSummary(rows), [rows]);
+  // KPI tiles follow the type filter (archimonstres / boss / tous).
+  const summary = useMemo(
+    () =>
+      ocreSummary(
+        kind === "all" ? rows : rows.filter((r) => archiKind(r.archi) === kind),
+      ),
+    [rows, kind],
+  );
 
   const kindCounts = useMemo(() => {
     let boss = 0;
@@ -125,9 +132,16 @@ export function OcrePage() {
           {/* KPI tiles */}
           <section className="ocre-stats">
             <div className="tile">
-              <div className="tile-label">Progression</div>
+              <div className="tile-label">
+                Progression
+                {kind !== "all" && (
+                  <span className="ocre-kind-tag">
+                    {kind === "boss" ? "boss" : "archimonstres"}
+                  </span>
+                )}
+              </div>
               <div className="tile-value">
-                {capturedCount}{" "}
+                {summary.capturedCount}{" "}
                 <span className="tile-of">/ {summary.total}</span>
               </div>
               <div className="tile-foot">
