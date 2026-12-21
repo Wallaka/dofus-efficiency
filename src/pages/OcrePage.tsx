@@ -4,6 +4,8 @@ import {
   SOUL_STONES,
   ocreRow,
   ocreSummary,
+  archiKind,
+  type ArchiKind,
   type OcreRow,
   type Archimonster,
 } from "../data/ocre";
@@ -25,6 +27,7 @@ import { MetamobImport } from "../components/MetamobImport";
  */
 
 type StatusFilter = "all" | "missing" | "captured";
+type KindFilter = "all" | ArchiKind;
 type SortKey = "cost" | "benefit" | "level" | "age" | "name";
 
 export function OcrePage() {
@@ -32,6 +35,7 @@ export function OcrePage() {
   const { isCaptured, toggle, applyCaptures, capturedCount } = useCaptured();
 
   const [status, setStatus] = useState<StatusFilter>("missing");
+  const [kind, setKind] = useState<KindFilter>("all");
   const [sort, setSort] = useState<SortKey>("cost");
   const [query, setQuery] = useState("");
 
@@ -46,11 +50,18 @@ export function OcrePage() {
 
   const summary = useMemo(() => ocreSummary(rows), [rows]);
 
+  const kindCounts = useMemo(() => {
+    let boss = 0;
+    for (const r of rows) if (archiKind(r.archi) === "boss") boss++;
+    return { all: rows.length, archi: rows.length - boss, boss };
+  }, [rows]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = rows.filter((r) => {
       if (status === "missing" && r.captured) return false;
       if (status === "captured" && !r.captured) return false;
+      if (kind !== "all" && archiKind(r.archi) !== kind) return false;
       if (q && !r.archi.name.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -71,7 +82,7 @@ export function OcrePage() {
       }
     });
     return list;
-  }, [rows, status, query, sort, entries]);
+  }, [rows, status, kind, query, sort, entries]);
 
   // Type a soul's HDV buy price directly on the page (writes to the shared store).
   function commitBuy(archi: Archimonster, raw: string) {
@@ -231,6 +242,23 @@ export function OcrePage() {
               >
                 Capturés
               </button>
+            </div>
+            <div className="segmented">
+              {(
+                [
+                  ["all", "Tous types"],
+                  ["archi", "Archimonstres"],
+                  ["boss", "Boss de donjon"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  className={kind === k ? "on" : ""}
+                  onClick={() => setKind(k)}
+                >
+                  {label} <span className="ocre-seg-count">{kindCounts[k]}</span>
+                </button>
+              ))}
             </div>
             <select
               className="ocre-field"

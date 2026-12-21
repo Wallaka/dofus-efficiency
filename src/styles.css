@@ -5264,6 +5264,11 @@ td.negative {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--text);
 }
+.ocre-seg-count {
+  opacity: 0.6;
+  font-size: 0.78rem;
+  margin-left: 2px;
+}
 .ocre-field {
   background: var(--num-bg);
   border: 1px solid var(--border);
